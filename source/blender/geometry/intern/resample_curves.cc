@@ -397,9 +397,27 @@ static void resample_to_uniform(const CurvesGeometry &src_curves,
 
     /* Fill the default value for non-interpolating attributes that still must be copied. */
     for (GMutableSpan dst : attributes.dst_no_interpolation) {
+      /* Avoid initializing points outside the selection. The point ranges for selected curves are
+       * contiguous, so initialize maximal contiguous runs to reduce overhead. */
+      IndexRange current_range;
+      bool has_current_range = false;
       for (const int i_curve : selection_segment) {
         const IndexRange dst_points = dst_points_by_curve[i_curve];
-        dst.type().value_initialize_n(dst.slice(dst_points).data(), dst_points.size());
+        if (!has_current_range) {
+          current_range = dst_points;
+          has_current_range = true;
+          continue;
+        }
+        if (current_range.end() == dst_points.start()) {
+          current_range = IndexRange::from_begin_end(current_range.start(), dst_points.end());
+        }
+        else {
+          dst.type().value_initialize_n(dst.slice(current_range).data(), current_range.size());
+          current_range = dst_points;
+        }
+      }
+      if (has_current_range) {
+        dst.type().value_initialize_n(dst.slice(current_range).data(), current_range.size());
       }
     }
   });
@@ -617,9 +635,27 @@ CurvesGeometry resample_to_evaluated(const CurvesGeometry &src_curves,
 
     /* Fill the default value for non-interpolating attributes that still must be copied. */
     for (GMutableSpan dst : attributes.dst_no_interpolation) {
+      /* Avoid initializing points outside the selection. The point ranges for selected curves are
+       * contiguous, so initialize maximal contiguous runs to reduce overhead. */
+      IndexRange current_range;
+      bool has_current_range = false;
       for (const int i_curve : selection_segment) {
         const IndexRange dst_points = dst_points_by_curve[i_curve];
-        dst.type().value_initialize_n(dst.slice(dst_points).data(), dst_points.size());
+        if (!has_current_range) {
+          current_range = dst_points;
+          has_current_range = true;
+          continue;
+        }
+        if (current_range.end() == dst_points.start()) {
+          current_range = IndexRange::from_begin_end(current_range.start(), dst_points.end());
+        }
+        else {
+          dst.type().value_initialize_n(dst.slice(current_range).data(), current_range.size());
+          current_range = dst_points;
+        }
+      }
+      if (has_current_range) {
+        dst.type().value_initialize_n(dst.slice(current_range).data(), current_range.size());
       }
     }
   });
