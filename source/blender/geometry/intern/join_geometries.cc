@@ -152,12 +152,14 @@ static void join_instances(const Span<const GeometryComponent *> src_components,
 
   Map<std::reference_wrapper<const bke::InstanceReference>, int> new_handle_by_src_reference_cache;
 
+  Array<int> handle_map;
+
   for (const int i : src_components.index_range()) {
     const auto &src_component = static_cast<const bke::InstancesComponent &>(*src_components[i]);
     const bke::Instances &src_instances = *src_component.get();
 
     const Span<bke::InstanceReference> src_references = src_instances.references();
-    Array<int> handle_map(src_references.size());
+    handle_map.reinitialize(src_references.size());
     for (const int src_handle : src_references.index_range()) {
       const bke::InstanceReference &src_reference = src_references[src_handle];
       if (allow_merging_instance_references) {
